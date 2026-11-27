@@ -223,7 +223,7 @@ struct AddWalletMainView: View {
                     WalletManager.shared.removeActiveWallet()
                     restoreError = walletError.userMessage
                 } else {
-                    isPresented = false
+                    DispatchQueue.main.async { isPresented = false }
                 }
             default:
                 break
@@ -239,7 +239,7 @@ struct AddWalletMainView: View {
                     WalletManager.shared.removeActiveWallet()
                     restoreError = walletError.userMessage
                 } else {
-                    isPresented = false
+                    DispatchQueue.main.async { isPresented = false }
                 }
             default:
                 break
