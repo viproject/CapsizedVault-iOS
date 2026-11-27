@@ -484,6 +484,7 @@ struct WalletMainView: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 40)
             }
+            .hideTopScrollEdgeEffect()
         }
     }
 
@@ -1406,6 +1407,21 @@ private struct WalletRemovedBanner: View {
         .onTapGesture(perform: onDismiss)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+// MARK: - Scroll edge effect
+
+private extension View {
+    /// Hides the system scroll edge effect at the top of a scroll view (iOS 26+), which
+    /// otherwise renders as a hairline under the status bar once content scrolls beneath it.
+    @ViewBuilder
+    func hideTopScrollEdgeEffect() -> some View {
+        if #available(iOS 26.0, *) {
+            self.scrollEdgeEffectHidden(true, for: .top)
+        } else {
+            self
+        }
     }
 }
 
