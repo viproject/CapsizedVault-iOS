@@ -412,6 +412,13 @@ private struct ZECReceiveAddressRow: View {
             }
             .buttonStyle(.plain)
         }
+        .onChange(of: value) { _ in
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                copied = false
+            }
+        }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
