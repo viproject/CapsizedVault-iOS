@@ -13,7 +13,7 @@ struct ContentView: View {
     @State private var showOptionalUpdate = false
     @StateObject private var authManager = AuthManager.shared
     @StateObject private var updateManager = AppUpdateManager.shared
-    @State private var privacyOverlayTask: Task<Void, Never>?
+    @State private var isCovered = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -42,11 +42,17 @@ struct ContentView: View {
                 .transition(.opacity)
             }
         }
+        .overlay {
+            if isCovered {
+                PrivacyOverlayView()
+            }
+        }
         .animation(.easeOut(duration: 0.3), value: isLoading)
         .animation(.easeOut(duration: 0.3), value: updateManager.updateState)
         .animation(.easeOut(duration: 0.2), value: showOptionalUpdate)
         .onChange(of: scenePhase) { newPhase in
-            updatePrivacyOverlay(for: newPhase)
+            isCovered = newPhase == .background
+            OverlayWindowManager.shared.setPresentedContentCovered(newPhase == .background)
             if newPhase == .active {
                 Task { await updateManager.checkForUpdate() }
             }
@@ -76,25 +82,6 @@ struct ContentView: View {
                 .interactiveDismissDisabled()
         }
 
-    }
-
-    private func updatePrivacyOverlay(for phase: ScenePhase) {
-        privacyOverlayTask?.cancel()
-
-        switch phase {
-        case .active:
-            OverlayWindowManager.shared.setPrivacyOverlayVisible(false)
-        case .inactive:
-            privacyOverlayTask = Task {
-                try? await Task.sleep(for: .milliseconds(700))
-                guard !Task.isCancelled else { return }
-                OverlayWindowManager.shared.setPrivacyOverlayVisible(true)
-            }
-        case .background:
-            OverlayWindowManager.shared.setPrivacyOverlayVisible(true)
-        @unknown default:
-            break
-        }
     }
 }
 
@@ -309,12 +296,32 @@ private class OverlayWindowManager {
     static let shared = OverlayWindowManager()
 
     private var lockWindow: UIWindow?
-    private var privacyWindow: UIWindow?
+    private var presentedContentCover: UIView?
 
     private func windowScene() -> UIWindowScene? {
         UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .first
+    }
+
+    /// Covers everything in the main window, including presented sheets/full-screen covers
+    /// (which sit above ContentView's own SwiftUI overlay), by adding a view on top of the
+    /// existing window. Done synchronously in the same scene-phase turn as the SwiftUI
+    /// overlay so it lands in the App Switcher snapshot — a separate UIWindow does not.
+    func setPresentedContentCovered(_ covered: Bool) {
+        if covered {
+            guard presentedContentCover == nil,
+                  let window = windowScene()?.windows.first(where: { $0.windowLevel == .normal })
+            else { return }
+            let cover: UIView = UIHostingController(rootView: PrivacyOverlayView()).view
+            cover.frame = window.bounds
+            cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            window.addSubview(cover)
+            presentedContentCover = cover
+        } else {
+            presentedContentCover?.removeFromSuperview()
+            presentedContentCover = nil
+        }
     }
 
     func setLockScreenVisible(_ visible: Bool) {
@@ -332,20 +339,6 @@ private class OverlayWindowManager {
                 self.lockWindow?.isHidden = true
                 self.lockWindow = nil
             }
-        }
-    }
-
-    func setPrivacyOverlayVisible(_ visible: Bool) {
-        if visible {
-            guard privacyWindow == nil, let scene = windowScene() else { return }
-            let window = UIWindow(windowScene: scene)
-            window.windowLevel = .alert + 2
-            window.rootViewController = UIHostingController(rootView: PrivacyOverlayView())
-            window.makeKeyAndVisible()
-            privacyWindow = window
-        } else {
-            privacyWindow?.isHidden = true
-            privacyWindow = nil
         }
     }
 }
