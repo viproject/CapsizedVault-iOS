@@ -136,7 +136,10 @@ struct RemoveWalletView: View {
         }
 
         guard authManager.isBiometricEnabled && authManager.isBiometricAvailable else {
-            showingPINAuthentication = true
+            // Presenting a sheet in the same tick the "Remove wallet?" alert dismisses races
+            // with the alert's own dismissal — SwiftUI logs "only presenting a single sheet is
+            // supported" and the PIN sheet doesn't reliably appear. A tick's delay avoids it.
+            DispatchQueue.main.async { showingPINAuthentication = true }
             return
         }
 
@@ -144,7 +147,7 @@ struct RemoveWalletView: View {
         if success {
             onRemove()
         } else {
-            showingPINAuthentication = true
+            DispatchQueue.main.async { showingPINAuthentication = true }
         }
     }
 }

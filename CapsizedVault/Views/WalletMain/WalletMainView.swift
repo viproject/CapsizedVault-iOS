@@ -47,6 +47,9 @@ struct WalletMainView: View {
     // the wallet swap happens on-screen rather than hidden behind the dismissing sheet.
     @State private var pendingWalletRemoval = false
     @State private var walletRemovedNotice: WalletRemovedNotice?
+    // True from the moment Remove is confirmed until the slide-down/slide-in transition below
+    // has finished — swaps the root transition from the usual cross-fade to a directional slide.
+    @State private var isRemovingWallet = false
     @State private var showingAppSettings = false
     @State private var showingNodeSettings = false
     @State private var showingZcashServerSettings = false
@@ -80,18 +83,26 @@ struct WalletMainView: View {
 
     // MARK: - Body
 
+    // Normal wallet switch/add: cross-fade. Wallet removal: the removed wallet's screen slides
+    // down and off while the new active wallet (or Onboarding) slides in from the top.
+    private var rootTransition: AnyTransition {
+        isRemovingWallet
+            ? .asymmetric(insertion: .move(edge: .top), removal: .move(edge: .bottom))
+            : .opacity.combined(with: .scale(scale: 0.98))
+    }
+
     var body: some View {
         Group {
             if let wallet = walletManager.activeWallet {
                 mainContent(wallet)
                     .id(wallet.walletId)
-                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                    .transition(rootTransition)
             } else {
                 OnboardingView(
                     onCreateWallet: { showingAddWallet = true },
                     onImportWallet: { showingRestoreWallet = true }
                 )
-                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                .transition(rootTransition)
             }
         }
         .overlay(alignment: .top) {
@@ -254,20 +265,32 @@ struct WalletMainView: View {
             guard pendingWalletRemoval else { return }
             pendingWalletRemoval = false
             let removedTitle = walletManager.activeWallet?.title ?? ""
-            withAnimation(.easeInOut(duration: 0.35)) {
-                walletManager.removeActiveWallet()
-            }
-            withAnimation(.easeInOut(duration: 0.25)) {
-                walletRemovedNotice = WalletRemovedNotice(
-                    removedTitle: removedTitle,
-                    nowShowingTitle: walletManager.activeWallet?.title
-                )
+            // The sheet (and the confirmation alert before it) are still finishing their own
+            // dismiss animation on the same layer tree right as `onDismiss` fires. Starting our
+            // own transform-based slide immediately stacks it on top of that still-settling
+            // animation, which is what the Core Animation "composite animation already
+            // running"/decomposition console warning is about and what made the removal visibly
+            // stutter/freeze on device. A short beat lets that settle first.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                withAnimation(.easeInOut(duration: 0.35)) {
+                    walletManager.removeActiveWallet()
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    isRemovingWallet = false
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        walletRemovedNotice = WalletRemovedNotice(
+                            removedTitle: removedTitle,
+                            nowShowingTitle: walletManager.activeWallet?.title
+                        )
+                    }
+                }
             }
         }) {
             RemoveWalletView(
                 walletTitle: walletManager.activeWallet?.title ?? "",
                 isWatchOnly: walletManager.activeWallet?.isWatchOnly ?? false,
                 onRemove: {
+                    isRemovingWallet = true
                     pendingWalletRemoval = true
                     showingRemoveWallet = false
                 },
