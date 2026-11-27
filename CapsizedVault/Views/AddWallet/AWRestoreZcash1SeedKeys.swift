@@ -321,6 +321,8 @@ struct AWRestoreZcash1SeedKeys: View {
         do {
             try Mnemonic.validate(words: words)
             return nil
+        } catch Mnemonic.ValidationError.invalidChecksum {
+            return "Checksum mismatch — please double-check your seed"
         } catch {
             return "Invalid seed phrase — please check for typos"
         }
