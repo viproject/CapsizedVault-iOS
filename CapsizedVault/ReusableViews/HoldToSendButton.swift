@@ -30,6 +30,7 @@ struct HoldToSendButton: View {
     let isSending: Bool
     let showError: Bool
     let resetTrigger: Int
+    var title: String = "Hold to send"
     let action: () -> Void
 
     @State private var progress: CGFloat = 0
@@ -62,7 +63,7 @@ struct HoldToSendButton: View {
                 HStack(spacing: 8) {
                     Image(systemName: "lock.fill")
                         .font(.system(size: 14, weight: .semibold))
-                    Text(progress > 0 ? "Keep holding..." : "Hold to send")
+                    Text(progress > 0 ? "Keep holding..." : title)
                         .fontWeight(.semibold)
                 }
                 .foregroundStyle(.white)

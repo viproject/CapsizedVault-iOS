@@ -261,25 +261,14 @@ struct ReceiveZECView: View {
                     .foregroundStyle(Color.dsTextPrimary)
             }
 
-            Button {
+            HoldToSendButton(
+                isSending: isShielding,
+                showError: shieldResultMessage != nil,
+                resetTrigger: 0,
+                title: "Hold to shield funds"
+            ) {
                 shieldFunds()
-            } label: {
-                HStack(spacing: 8) {
-                    if isShielding {
-                        ProgressView()
-                            .tint(Color.dsTextOnAccent)
-                    }
-                    Text(isShielding ? "Shielding…" : "Shield Funds")
-                        .font(.system(size: 15, weight: .semibold))
-                }
-                .foregroundStyle(Color.dsTextOnAccent)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .background(Color.dsAccent)
-                .clipShape(Capsule())
             }
-            .buttonStyle(.plain)
-            .disabled(isShielding)
         }
         .padding(16)
         .background(Color.dsSurface2)
