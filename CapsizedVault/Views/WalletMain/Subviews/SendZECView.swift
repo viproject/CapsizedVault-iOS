@@ -31,7 +31,6 @@ struct SendZECView: View {
     @State private var sendAll = false
 
     @FocusState private var isEnterAddressFocused: Bool
-    @FocusState private var isMemoFocused: Bool
     @State private var isEnterAmountFocused = false
     @State private var actionPanelHeight: CGFloat = 0
 
@@ -531,11 +530,7 @@ struct SendZECView: View {
                             .font(.system(size: 11))
                             .foregroundStyle(Color.dsTextTertiary)
                     }
-                    TextField("", text: $memo)
-                        .focused($isMemoFocused)
-                        .autocorrectionDisabled()
-                        .font(.system(size: 14))
-                        .padding(.horizontal, 14)
+                    MemoInputField(text: $memo)
                         .frame(height: 44)
                         .background(Color.dsSurface2)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -545,14 +540,6 @@ struct SendZECView: View {
                         )
                         .onChange(of: memo) { _ in
                             while memo.utf8.count > 512 { memo = String(memo.dropLast()) }
-                        }
-                        .toolbar {
-                            ToolbarItemGroup(placement: .keyboard) {
-                                Spacer()
-                                Button("Done") {
-                                    isMemoFocused = false
-                                }
-                            }
                         }
                 }
                 .padding(.vertical, 16)
@@ -720,5 +707,58 @@ private struct ZECAmountInputField: UIViewRepresentable {
         @objc func doneTapped() { onDone() }
         func textFieldDidBeginEditing(_: UITextField) { isFocused = true }
         func textFieldDidEndEditing(_: UITextField) { isFocused = false }
+    }
+}
+
+// MARK: - UITextField subclass: insets its text like the surrounding SwiftUI padding used to,
+// so the field itself fills its 44pt box — keyboard avoidance scrolls this view into sight,
+// and a SwiftUI TextField centered in a taller frame would leave the box's edges covered.
+
+private class MemoTextField: UITextField {
+    private let horizontalInset: CGFloat = 14
+
+    override func textRect(forBounds bounds: CGRect) -> CGRect {
+        bounds.insetBy(dx: horizontalInset, dy: 0)
+    }
+
+    override func editingRect(forBounds bounds: CGRect) -> CGRect {
+        bounds.insetBy(dx: horizontalInset, dy: 0)
+    }
+}
+
+// MARK: - SwiftUI wrapper for MemoTextField
+
+private struct MemoInputField: UIViewRepresentable {
+    @Binding var text: String
+
+    func makeUIView(context: Context) -> MemoTextField {
+        let field = MemoTextField()
+        field.font = .systemFont(ofSize: 14)
+        field.autocorrectionType = .no
+        field.returnKeyType = .done
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        field.delegate = context.coordinator
+        field.addTarget(context.coordinator, action: #selector(Coordinator.textDidChange(_:)), for: .editingChanged)
+        return field
+    }
+
+    func updateUIView(_ field: MemoTextField, context: Context) {
+        if field.text != text { field.text = text }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        @Binding var text: String
+
+        init(text: Binding<String>) { _text = text }
+
+        @objc func textDidChange(_ field: UITextField) { text = field.text ?? "" }
+
+        func textFieldShouldReturn(_ field: UITextField) -> Bool {
+            field.resignFirstResponder()
+            return false
+        }
     }
 }
