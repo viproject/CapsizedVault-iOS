@@ -18,16 +18,19 @@ struct SendXMRView: View {
         case summary
     }
 
-    /// Duration of the push transition between the address and amount steps.
+    /// Duration of the push transition between steps.
     private let stepTransitionDuration: TimeInterval = 0.3
 
     @Environment(\.dismiss) private var dismiss
-    
+
     @StateObject private var walletManager = WalletManager.shared
-    
+
     @State private var receiverAddress: String = ""
     @State private var showingScanner: Bool = false
     @State private var viewState: SendXMRViewState = .enterAddress
+    // True while navigating backward — flips the step transition's direction so the
+    // previous step slides in from the left instead of the right.
+    @State private var isNavigatingBack = false
     @State private var amountString = ""
     @State private var sendAll = false
     @State private var transactionPriority: XMRWallet.XMRSendPriority = .default
@@ -49,7 +52,14 @@ struct SendXMRView: View {
         let trimmed = receiverAddress.trimmingCharacters(in: .whitespacesAndNewlines)
         return (trimmed.hasPrefix("4") || trimmed.hasPrefix("8")) && trimmed.count == 95
     }
-    
+
+    // Push/pop: forward steps enter from the right, Back brings the previous step in from the left.
+    private var stepTransition: AnyTransition {
+        isNavigatingBack
+            ? .asymmetric(insertion: .move(edge: .leading), removal: .move(edge: .trailing))
+            : .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading))
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             // MARK: - Header
@@ -94,7 +104,7 @@ struct SendXMRView: View {
                         .padding(.horizontal, 20)
                         .padding(.bottom, 28)
                     }
-                    .transition(.move(edge: .leading))
+                    .transition(stepTransition)
 
                 case .enterAmount:
                     ScrollView {
@@ -127,10 +137,11 @@ struct SendXMRView: View {
                         .instantScrollViewTouches()
                     }
                     .scrollDismissesKeyboard(.interactively)
-                    .transition(.move(edge: .trailing))
+                    .transition(stepTransition)
 
                 case .summary:
                     summaryScreen
+                        .transition(stepTransition)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -609,6 +620,7 @@ struct SendXMRView: View {
         switch viewState {
         case .enterAddress:
             if !receiverAddress.isEmpty && isValidAddress {
+                isNavigatingBack = false
                 withAnimation(.easeInOut(duration: stepTransitionDuration)) {
                     viewState = .enterAmount
                 }
@@ -617,7 +629,10 @@ struct SendXMRView: View {
                 }
             }
         case .enterAmount:
-            viewState = .summary
+            isNavigatingBack = false
+            withAnimation(.easeInOut(duration: stepTransitionDuration)) {
+                viewState = .summary
+            }
         case .summary:
             break
         }
@@ -628,11 +643,15 @@ struct SendXMRView: View {
         case .enterAddress:
             break
         case .enterAmount:
+            isNavigatingBack = true
             withAnimation(.easeInOut(duration: stepTransitionDuration)) {
                 viewState = .enterAddress
             }
         case .summary:
-            viewState = .enterAmount
+            isNavigatingBack = true
+            withAnimation(.easeInOut(duration: stepTransitionDuration)) {
+                viewState = .enterAmount
+            }
         }
     }
 }
