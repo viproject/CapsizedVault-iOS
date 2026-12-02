@@ -15,7 +15,7 @@ struct SendZECView: View {
         case summary
     }
 
-    /// Duration of the push transition between the address and amount steps.
+    /// Duration of the push transition between steps.
     private let stepTransitionDuration: TimeInterval = 0.3
 
     @Environment(\.dismiss) private var dismiss
@@ -25,6 +25,9 @@ struct SendZECView: View {
     @State private var receiverAddress: String = ""
     @State private var showingScanner: Bool = false
     @State private var viewState: SendZECViewState = .enterAddress
+    // True while navigating backward — flips the step transition's direction so the
+    // previous step slides in from the left instead of the right.
+    @State private var isNavigatingBack = false
     @State private var amountString = ""
     @State private var memo = ""
     @State private var isPreparingNetworkFiles = false
@@ -51,6 +54,13 @@ struct SendZECView: View {
 
     private var addressIsTransparent: Bool {
         wallet?.addressKind(receiverAddress.trimmingCharacters(in: .whitespacesAndNewlines)) == .transparent
+    }
+
+    // Push/pop: forward steps enter from the right, Back brings the previous step in from the left.
+    private var stepTransition: AnyTransition {
+        isNavigatingBack
+            ? .asymmetric(insertion: .move(edge: .leading), removal: .move(edge: .trailing))
+            : .asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading))
     }
 
     var body: some View {
@@ -97,7 +107,7 @@ struct SendZECView: View {
                         .padding(.horizontal, 20)
                         .padding(.bottom, 28)
                     }
-                    .transition(.move(edge: .leading))
+                    .transition(stepTransition)
 
                 case .enterAmount:
                     ScrollView {
@@ -128,10 +138,11 @@ struct SendZECView: View {
                         .instantScrollViewTouches()
                     }
                     .scrollDismissesKeyboard(.interactively)
-                    .transition(.move(edge: .trailing))
+                    .transition(stepTransition)
 
                 case .summary:
                     summaryScreen
+                        .transition(stepTransition)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -600,6 +611,7 @@ struct SendZECView: View {
         switch viewState {
         case .enterAddress:
             if !receiverAddress.isEmpty && isValidAddress {
+                isNavigatingBack = false
                 withAnimation(.easeInOut(duration: stepTransitionDuration)) {
                     viewState = .enterAmount
                 }
@@ -608,7 +620,10 @@ struct SendZECView: View {
                 }
             }
         case .enterAmount:
-            viewState = .summary
+            isNavigatingBack = false
+            withAnimation(.easeInOut(duration: stepTransitionDuration)) {
+                viewState = .summary
+            }
         case .summary:
             break
         }
@@ -619,11 +634,15 @@ struct SendZECView: View {
         case .enterAddress:
             break
         case .enterAmount:
+            isNavigatingBack = true
             withAnimation(.easeInOut(duration: stepTransitionDuration)) {
                 viewState = .enterAddress
             }
         case .summary:
-            viewState = .enterAmount
+            isNavigatingBack = true
+            withAnimation(.easeInOut(duration: stepTransitionDuration)) {
+                viewState = .enterAmount
+            }
         }
     }
 }
