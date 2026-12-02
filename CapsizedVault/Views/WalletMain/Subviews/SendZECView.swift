@@ -47,6 +47,10 @@ struct SendZECView: View {
         wallet?.accounts.first?.spendable ?? .zero(.zcash)
     }
 
+    private var totalBalance: CoinAmount {
+        wallet?.accounts.first?.total ?? .zero(.zcash)
+    }
+
     private var isValidAddress: Bool {
         guard let wallet else { return false }
         return wallet.isValidAddress(receiverAddress.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -480,6 +484,11 @@ struct SendZECView: View {
                         .font(.subheadline)
                         .fontWeight(.bold)
                         .foregroundStyle(Color.dsTextPrimary)
+                    if totalBalance.atomic != availableBalance.atomic {
+                        Text("Total: \(totalBalance.formatted(style: .balance)) ZEC")
+                            .font(.caption)
+                            .foregroundStyle(Color.dsTextSecondary)
+                    }
                 }
 
                 Spacer()
@@ -563,6 +572,7 @@ struct SendZECView: View {
             receiverAddress: receiverAddress.trimmingCharacters(in: .whitespacesAndNewlines),
             amount: amount,
             availableBalance: availableBalance,
+            totalBalance: totalBalance,
             estimatedFee: estimatedFee,
             zecToUsd: zecToUsd,
             memo: addressIsTransparent ? nil : (memo.isEmpty ? nil : memo),

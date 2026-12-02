@@ -5,6 +5,7 @@ struct SendZECSummaryView: View {
     let receiverAddress: String
     let amount: CoinAmount
     let availableBalance: CoinAmount
+    let totalBalance: CoinAmount
     let estimatedFee: CoinAmount
     let zecToUsd: Double
     let memo: String?
@@ -108,6 +109,14 @@ struct SendZECSummaryView: View {
                             Text("after: \(balanceAfter.formatted(style: .balance)) ZEC")
                                 .font(.caption)
                                 .foregroundStyle(Color.dsTextSecondary)
+                        }
+                    }
+                    if totalBalance.atomic != availableBalance.atomic {
+                        Divider().padding(.leading, 16)
+                        summaryRow(label: "Total balance") {
+                            Text("\(totalBalance.formatted(style: .balance)) ZEC")
+                                .font(.subheadline).fontWeight(.medium)
+                                .foregroundStyle(Color.dsTextPrimary)
                         }
                     }
                 }
