@@ -33,7 +33,8 @@ struct ReceiveZECView: View {
     }
 
     private var transparentBalance: CoinAmount? {
-        wallet?.accounts.first?.transparent
+        guard let wallet else { return nil }
+        return wallet.accounts.first(where: { $0.index == Int(wallet.activeAccountIndex) })?.transparent
     }
 
     private var canShield: Bool {

@@ -43,12 +43,17 @@ struct SendZECView: View {
         CoinPriceManager.shared.price(for: .zcash, in: .usd)
     }
 
+    private var activeAccount: WalletAccountBalance? {
+        guard let wallet else { return nil }
+        return wallet.accounts.first(where: { $0.index == Int(wallet.activeAccountIndex) })
+    }
+
     private var availableBalance: CoinAmount {
-        wallet?.accounts.first?.spendable ?? .zero(.zcash)
+        activeAccount?.spendable ?? .zero(.zcash)
     }
 
     private var totalBalance: CoinAmount {
-        wallet?.accounts.first?.total ?? .zero(.zcash)
+        activeAccount?.total ?? .zero(.zcash)
     }
 
     private var isValidAddress: Bool {
