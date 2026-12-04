@@ -13,16 +13,15 @@ struct SendXMRSummaryView: View {
     let xmrToUsd: Double
     let memo: String
 
-    let backAction: () -> Void
+    @Binding var isSending: Bool
 
     private var displayAmount: Double { sendAll ? amount - estimatedFee : amount }
     private var total: Double { sendAll ? amount : amount + estimatedFee }
     private var balanceAfter: Double { availableBalance - total }
-    
+
     @StateObject private var walletManager = WalletManager.shared
     @State private var showErrorAlert = false
     @State private var errorMessage = ""
-    @State private var isSending = false
     @State private var showAuthChallenge = false
     @State private var buttonResetTick = 0
     @State private var showSuccessSheet = false
@@ -152,15 +151,6 @@ struct SendXMRSummaryView: View {
                 HoldToSendButton(isSending: isSending, showError: showErrorAlert, resetTrigger: buttonResetTick) {
                     handleSendAction()
                 }
-
-                Button {
-                    backAction()
-                } label: {
-                    Text("Back")
-                }
-                .buttonStyle(.dsSecondary)
-                .disabled(isSending)
-                .padding(.top, 10)
                 .padding(.bottom, 28)
             }
             .padding(.horizontal, 20)

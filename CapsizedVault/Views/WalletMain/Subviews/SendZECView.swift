@@ -32,6 +32,7 @@ struct SendZECView: View {
     @State private var memo = ""
     @State private var isPreparingNetworkFiles = false
     @State private var sendAll = false
+    @State private var isSending = false
 
     @FocusState private var isEnterAddressFocused: Bool
     @State private var isEnterAmountFocused = false
@@ -81,17 +82,18 @@ struct SendZECView: View {
                     .frame(maxWidth: .infinity, alignment: .center)
 
                 HStack {
-                    Button(action: { dismiss() }) {
+                    Button(action: { viewState == .enterAddress ? dismiss() : backAction() }) {
                         ZStack {
                             Circle()
                                 .fill(Color.dsTextPrimary.opacity(0.08))
                                 .frame(width: 36, height: 36)
-                            Image(systemName: "xmark")
+                            Image(systemName: viewState == .enterAddress ? "xmark" : "chevron.left")
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundColor(.dsTextPrimary)
                         }
                     }
                     .buttonStyle(.dsSoft)
+                    .disabled(isSending)
                     Spacer()
                 }
             }
@@ -126,19 +128,12 @@ struct SendZECView: View {
                                 .padding(.top, 12)
                             enterAmountSection
                                 .padding(.horizontal, 20)
-                            HStack(spacing: 12) {
-                                Button(action: backAction) {
-                                    Text("Back")
-                                }
-                                .buttonStyle(.dsSecondary)
-
-                                Button(action: nextAction) {
-                                    Text("Next")
-                                }
-                                .buttonStyle(.dsPrimary)
-                                .disabled(!isNextEnabled)
-                                .opacity(isNextEnabled ? 1 : 0.5)
+                            Button(action: nextAction) {
+                                Text("Next")
                             }
+                            .buttonStyle(.dsPrimary)
+                            .disabled(!isNextEnabled)
+                            .opacity(isNextEnabled ? 1 : 0.5)
                             .padding(.horizontal, 20)
                             .padding(.top, 16)
                             .padding(.bottom, 28)
@@ -309,21 +304,6 @@ struct SendZECView: View {
                         }
                         .allowsHitTesting(false)
                     )
-                } else {
-                    VStack(spacing: 4) {
-                        Button(action: backAction) {
-                            Image(systemName: "pencil")
-                                .font(.system(size: 16))
-                                .foregroundStyle(Color.dsAccent)
-                                .frame(width: 44, height: 44)
-                                .background(Color.dsJadeSoft)
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
-                        }
-                        .buttonStyle(.dsSoft)
-                        Text("Edit")
-                            .font(.system(size: 11))
-                            .foregroundStyle(Color.dsTextTertiary)
-                    }
                 }
             }
 
@@ -581,10 +561,9 @@ struct SendZECView: View {
             estimatedFee: estimatedFee,
             zecToUsd: zecToUsd,
             memo: addressIsTransparent ? nil : (memo.isEmpty ? nil : memo),
-            sendAll: sendAll
-        ) {
-            backAction()
-        }
+            sendAll: sendAll,
+            isSending: $isSending
+        )
     }
 
     private var isNextEnabled: Bool {

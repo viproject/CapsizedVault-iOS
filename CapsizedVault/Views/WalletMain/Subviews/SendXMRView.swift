@@ -35,6 +35,7 @@ struct SendXMRView: View {
     @State private var sendAll = false
     @State private var transactionPriority: XMRWallet.XMRSendPriority = .default
     @State private var memo = ""
+    @State private var isSending = false
     
     private var xmrToUsd: Double {
         CoinPriceManager.shared.price(for: .monero, in: .usd)
@@ -69,17 +70,18 @@ struct SendXMRView: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                 
                 HStack {
-                    Button(action: { dismiss() }) {
+                    Button(action: { viewState == .enterAddress ? dismiss() : backAction() }) {
                         ZStack {
                             Circle()
                                 .fill(Color.dsTextPrimary.opacity(0.08))
                                 .frame(width: 36, height: 36)
-                            Image(systemName: "xmark")
+                            Image(systemName: viewState == .enterAddress ? "xmark" : "chevron.left")
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundColor(.dsTextPrimary)
                         }
                     }
                     .buttonStyle(.dsSoft)
+                    .disabled(isSending)
                     Spacer()
                 }
             }
@@ -114,19 +116,12 @@ struct SendXMRView: View {
                                 .padding(.top, 12)
                             enterAmountSection
                                 .padding(.horizontal, 20)
-                            HStack(spacing: 12) {
-                                Button(action: backAction) {
-                                    Text("Back")
-                                }
-                                .buttonStyle(.dsSecondary)
-
-                                Button(action: nextAction) {
-                                    Text("Next")
-                                }
-                                .buttonStyle(.dsPrimary)
-                                .disabled(!isNextEnabled)
-                                .opacity(isNextEnabled ? 1 : 0.5)
+                            Button(action: nextAction) {
+                                Text("Next")
                             }
+                            .buttonStyle(.dsPrimary)
+                            .disabled(!isNextEnabled)
+                            .opacity(isNextEnabled ? 1 : 0.5)
                             .padding(.horizontal, 20)
                             .padding(.top, 16)
                             .padding(.bottom, 28)
@@ -297,27 +292,11 @@ struct SendXMRView: View {
                         }
                         .allowsHitTesting(false)
                     )
-                } else {
-                    // Edit address button
-                    VStack(spacing: 4) {
-                        Button(action: backAction) {
-                            Image(systemName: "pencil")
-                                .font(.system(size: 16))
-                                .foregroundStyle(Color.dsAccent)
-                                .frame(width: 44, height: 44)
-                                .background(Color.dsJadeSoft)
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
-                        }
-                        .buttonStyle(.dsSoft)
-                        Text("Edit")
-                            .font(.system(size: 11))
-                            .foregroundStyle(Color.dsTextTertiary)
-                    }
                 }
             }
         }
     }
-    
+
     // MARK: - Computed properties for amount section
 
     /// Binding that sanitizes on set: only ASCII digits + one decimal point + max 12 decimal places.
@@ -590,10 +569,9 @@ struct SendXMRView: View {
             estimatedFee: estimatedFeeDouble,
             transactionPriority: transactionPriority,
             xmrToUsd: xmrToUsd,
-            memo: memo
-        ) {
-            backAction()
-        }
+            memo: memo,
+            isSending: $isSending
+        )
     }
     
     private var isNextEnabled: Bool {

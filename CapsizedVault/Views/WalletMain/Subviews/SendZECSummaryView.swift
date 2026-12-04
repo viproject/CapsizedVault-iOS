@@ -11,7 +11,7 @@ struct SendZECSummaryView: View {
     let memo: String?
     let sendAll: Bool
 
-    let backAction: () -> Void
+    @Binding var isSending: Bool
 
     private var total: CoinAmount { amount + estimatedFee }
     private var balanceAfter: CoinAmount { availableBalance - total }
@@ -19,7 +19,6 @@ struct SendZECSummaryView: View {
     @StateObject private var walletManager = WalletManager.shared
     @State private var showErrorAlert = false
     @State private var errorMessage = ""
-    @State private var isSending = false
     @State private var showAuthChallenge = false
     @State private var buttonResetTick = 0
     @State private var showSuccessSheet = false
@@ -146,15 +145,6 @@ struct SendZECSummaryView: View {
                 HoldToSendButton(isSending: isSending, showError: showErrorAlert, resetTrigger: buttonResetTick) {
                     handleSendAction()
                 }
-
-                Button {
-                    backAction()
-                } label: {
-                    Text("Back")
-                }
-                .buttonStyle(.dsSecondary)
-                .disabled(isSending)
-                .padding(.top, 10)
                 .padding(.bottom, 28)
             }
             .padding(.horizontal, 20)
