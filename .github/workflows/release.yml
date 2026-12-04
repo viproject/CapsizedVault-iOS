@@ -23,10 +23,13 @@ jobs:
     steps:
       - name: Select Xcode 27.0
         run: |
-          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          # The runner image's /Applications/Xcode.app default has moved on to newer
+          # Xcode 27.x builds (confirmed via actions/runner-images release notes), so
+          # select the versioned install directly instead of relying on the default.
+          sudo xcode-select -s /Applications/Xcode_27.0.app/Contents/Developer
           BUILD=$(xcodebuild -version | sed -n 's/^Build version //p')
           if [ "$BUILD" != "27A266a" ]; then
-            echo "error: expected Xcode build 27A266a, got $BUILD — the runner image's default Xcode has changed. See REPRODUCIBLE_BUILDS.md for the pinned toolchain requirement." >&2
+            echo "error: expected Xcode build 27A266a, got $BUILD — the runner image no longer ships this pinned Xcode 27.0 install. See REPRODUCIBLE_BUILDS.md for the pinned toolchain requirement." >&2
             exit 1
           fi
 
@@ -127,10 +130,13 @@ jobs:
     steps:
       - name: Select Xcode 27.0
         run: |
-          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          # The runner image's /Applications/Xcode.app default has moved on to newer
+          # Xcode 27.x builds (confirmed via actions/runner-images release notes), so
+          # select the versioned install directly instead of relying on the default.
+          sudo xcode-select -s /Applications/Xcode_27.0.app/Contents/Developer
           BUILD=$(xcodebuild -version | sed -n 's/^Build version //p')
           if [ "$BUILD" != "27A266a" ]; then
-            echo "error: expected Xcode build 27A266a, got $BUILD — the runner image's default Xcode has changed. See REPRODUCIBLE_BUILDS.md for the pinned toolchain requirement." >&2
+            echo "error: expected Xcode build 27A266a, got $BUILD — the runner image no longer ships this pinned Xcode 27.0 install. See REPRODUCIBLE_BUILDS.md for the pinned toolchain requirement." >&2
             exit 1
           fi
 
