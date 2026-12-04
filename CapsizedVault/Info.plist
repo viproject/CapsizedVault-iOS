@@ -2,6 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>io.capsized.vault.background-sync</string>
+		<string>io.capsized.vault.background-sync-rearm</string>
+	</array>
 	<key>GitCommit</key>
 	<string>unknown</string>
 	<key>PrivacyPolicyURL</key>
@@ -10,11 +15,6 @@
 	<array>
 		<string>processing</string>
 		<string>fetch</string>
-	</array>
-	<key>BGTaskSchedulerPermittedIdentifiers</key>
-	<array>
-		<string>io.capsized.vault.background-sync</string>
-		<string>io.capsized.vault.background-sync-rearm</string>
 	</array>
 </dict>
 </plist>
